@@ -14,6 +14,13 @@ export enum AspectRatio {
   TALL = '9:16',
 }
 
+export type MediaType = 'image' | 'video';
+
+export enum VideoDuration {
+  SHORT = '< 30s',
+  LONG = '> 30s',
+}
+
 export interface NavItem {
   label: string;
   icon: React.ComponentType<any>;

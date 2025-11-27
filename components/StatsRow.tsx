@@ -16,29 +16,25 @@ const StatsRow: React.FC = () => {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8">
       {metrics.map((metric, index) => (
-        <div key={index} className={`relative overflow-hidden rounded-2xl p-4 flex flex-col justify-between h-32 transition-transform hover:scale-105 cursor-pointer group`}>
-          {/* Background Gradient */}
-          <div className={`absolute inset-0 opacity-90 ${metric.color} bg-opacity-90`}></div>
-          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent"></div>
+        <div key={index} className={`relative overflow-hidden rounded-xl p-4 flex flex-col justify-between h-32 transition-all hover:-translate-y-1 cursor-pointer group border border-white/5 bg-[#1a1033]/60 backdrop-blur-sm hover:border-white/20 hover:bg-[#25164d]/60`}>
+          {/* Subtle colorful glow on hover */}
+          <div className={`absolute -right-10 -bottom-10 w-24 h-24 ${metric.color} opacity-20 blur-2xl group-hover:opacity-40 transition-opacity duration-500 rounded-full`}></div>
           
           <div className="relative z-10 flex justify-between items-start">
-             <div className="bg-white/20 p-1.5 rounded-lg backdrop-blur-sm">
-                <metric.icon size={18} className="text-white" />
+             <div className="bg-white/5 p-1.5 rounded-lg border border-white/5 group-hover:bg-white/10 transition-colors">
+                <metric.icon size={16} className="text-white opacity-80 group-hover:opacity-100" />
              </div>
              {metric.change && (
-                 <div className="bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold text-white flex items-center backdrop-blur-sm">
+                 <div className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${metric.change.startsWith('+') ? 'text-emerald-400 bg-emerald-500/10' : 'text-red-400 bg-red-500/10'}`}>
                     {metric.change}
                  </div>
              )}
           </div>
 
-          <div className="relative z-10">
-            <div className="text-white/80 text-xs font-medium mb-1">{metric.label}</div>
-            <div className="text-white text-2xl font-bold tracking-tight">{metric.value}</div>
+          <div className="relative z-10 mt-2">
+            <div className="text-slate-400 text-[10px] font-medium mb-0.5 uppercase tracking-wide">{metric.label}</div>
+            <div className="text-white text-2xl font-black tracking-tight drop-shadow-sm">{metric.value}</div>
           </div>
-          
-          {/* Decorative Circle */}
-          <div className="absolute -bottom-4 -right-4 w-20 h-20 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500"></div>
         </div>
       ))}
     </div>
