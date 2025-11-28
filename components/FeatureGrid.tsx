@@ -12,7 +12,7 @@ const FeatureGrid: React.FC<Props> = ({ onOpenAgent }) => {
       title: '漫剧创作 Agent',
       subtitle: 'Nano Banana Pro 驱动的智能创作系统\n文本转漫剧一键生成',
       buttonText: '立即体验',
-      bgGradient: 'from-violet-600 to-fuchsia-600',
+      bgGradient: 'from-fuchsia-600 to-purple-800',
       icon: Bot,
       onClick: onOpenAgent
     },
@@ -20,21 +20,21 @@ const FeatureGrid: React.FC<Props> = ({ onOpenAgent }) => {
       title: 'IP 市场',
       subtitle: '版权交易 · 快速授权\n海量优质 IP 资源库',
       buttonText: '进入市场',
-      bgGradient: 'from-cyan-500 to-blue-600',
+      bgGradient: 'from-cyan-500 to-blue-700',
       icon: ShoppingBag,
     },
     {
       title: '作品广场',
       subtitle: '热门推荐 · 实时更新\n发现优质创作内容',
       buttonText: '浏览作品',
-      bgGradient: 'from-pink-500 to-rose-600',
+      bgGradient: 'from-orange-500 to-red-700',
       icon: LayoutGrid,
     },
     {
       title: '网文创作',
       subtitle: '辅助撰写 · 灵感激发\n专业写作辅助工具',
       buttonText: '开始写作',
-      bgGradient: 'from-amber-500 to-orange-600',
+      bgGradient: 'from-emerald-500 to-teal-700',
       icon: Feather,
     },
   ];
@@ -44,46 +44,47 @@ const FeatureGrid: React.FC<Props> = ({ onOpenAgent }) => {
       {features.map((feature, index) => (
         <div 
             key={index} 
-            className={`relative rounded-3xl overflow-hidden h-80 group cursor-pointer transition-all duration-500 hover:-translate-y-2`}
+            className={`
+                relative h-72 group cursor-pointer transition-transform duration-300 
+                rounded-2xl overflow-hidden border border-white/10 bg-[#1a1625]
+                hover:-translate-y-2 hover:shadow-2xl hover:shadow-purple-500/20
+            `}
             onClick={feature.onClick}
         >
-          {/* Background with noise/texture */}
-          <div className={`absolute inset-0 bg-gradient-to-br ${feature.bgGradient} opacity-90 transition-opacity duration-500`}></div>
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
-          
-          {/* Decorative shapes behind */}
-          <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
-          
-          {/* Content Container */}
-          <div className="absolute inset-0 flex flex-col justify-between p-6 z-10">
-            <div className="flex justify-between items-start">
-               <div className="p-3.5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-lg group-hover:bg-white/20 transition-colors">
-                 <feature.icon className="text-white w-8 h-8 drop-shadow-md" />
+          {/* Header Gradient */}
+          <div className={`h-1/2 bg-gradient-to-br ${feature.bgGradient} relative`}>
+               <div className="absolute inset-0 bg-black/10"></div>
+               {/* Abstract Patterns */}
+               <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+               <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/20 rounded-full blur-xl -ml-5 -mb-5"></div>
+               
+               <div className="absolute bottom-4 left-6 p-2 bg-black/20 backdrop-blur-md rounded-lg border border-white/10">
+                    <feature.icon className="text-white w-6 h-6" />
                </div>
-               {index === 0 && (
-                   <div className="px-2.5 py-1 bg-black/30 backdrop-blur-md rounded-lg text-[10px] font-bold text-white border border-white/10 flex items-center shadow-lg">
-                     <Sparkles size={10} className="mr-1 text-yellow-300" /> 
-                     HOT
-                   </div>
-               )}
-            </div>
-
+          </div>
+          
+          {/* Content */}
+          <div className="p-6 flex flex-col justify-between h-1/2 bg-[#1a1625]">
             <div>
-               <h3 className="text-2xl font-black text-white mb-2 tracking-tight drop-shadow-sm">{feature.title}</h3>
-               <div className="h-1 w-10 bg-white/50 rounded-full mb-3 group-hover:w-20 transition-all duration-300"></div>
-               <p className="text-white/90 text-xs leading-relaxed whitespace-pre-line mb-6 font-medium">
+               <h3 className="text-xl font-bold text-white mb-1 tracking-tight">{feature.title}</h3>
+               <p className="text-slate-400 text-xs font-medium leading-relaxed whitespace-pre-line">
                  {feature.subtitle}
                </p>
+            </div>
                
-               <button className="w-full py-3.5 bg-white text-slate-900 rounded-xl font-bold text-sm flex items-center justify-center space-x-2 hover:bg-slate-50 transition-all transform group-hover:shadow-[0_0_20px_rgba(255,255,255,0.4)] relative overflow-hidden">
-                 <span className="relative z-10">{feature.buttonText}</span>
-                 <ArrowRight size={16} className="relative z-10 group-hover:translate-x-1 transition-transform" />
-               </button>
+            <div className="flex items-center text-sm font-bold text-white group-hover:text-cyan-400 transition-colors">
+                 <span>{feature.buttonText}</span>
+                 <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
             </div>
           </div>
           
-          {/* Hover Border Effect */}
-          <div className="absolute inset-0 border-2 border-white/0 group-hover:border-white/20 rounded-3xl transition-colors duration-300 pointer-events-none"></div>
+          {/* Hot Tag */}
+          {index === 0 && (
+              <div className="absolute top-4 right-4 bg-white/20 backdrop-blur-md border border-white/20 text-white px-2 py-0.5 rounded text-[10px] font-bold flex items-center">
+                  <Sparkles size={10} className="mr-1 text-yellow-300" />
+                  HOT
+              </div>
+          )}
         </div>
       ))}
     </div>

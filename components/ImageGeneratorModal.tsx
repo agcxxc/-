@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Wand2, Image as ImageIcon, Loader2, Download, AlertTriangle, Video, Clapperboard, Film, Sparkles, Clock, Palette, Upload, Zap, Sliders, Brush, RotateCcw } from 'lucide-react';
+import { X, Wand2, Image as ImageIcon, Loader2, Download, AlertTriangle, Video, Clapperboard, Film, Sparkles, Clock, Palette, Upload, Zap, Sliders, Brush, RotateCcw, Terminal } from 'lucide-react';
 import { ImageSize, AspectRatio, MediaType, VideoDuration } from '../types';
 import { generateImage, generateVideo, editImage } from '../services/geminiService';
 
@@ -17,51 +17,75 @@ interface LoraModel {
 }
 
 const IMAGE_STYLES = [
-  { id: 'default', label: '智能默认', value: '' },
-  { id: 'cyberpunk', label: '赛博朋克', value: 'Cyberpunk style, neon lights, high tech, futuristic, vibrant colors' },
-  { id: 'chinese', label: '国风古韵', value: 'Chinese traditional style, Hanfu, ancient architecture, elegant, eastern aesthetics' },
-  { id: 'ink', label: '水墨丹青', value: 'Chinese ink wash painting style, black and white, abstract, artistic brush strokes, traditional art' },
-  { id: 'realistic', label: '写实人像', value: 'Photorealistic, 8k resolution, highly detailed, realistic texture, cinematic lighting, photography' },
-  { id: 'chibi', label: 'Q版卡通', value: 'Chibi style, cute, big eyes, cartoon, anime, vibrant colors, super deformed' },
+  { 
+    id: 'default', 
+    label: '默认风格', 
+    value: '', 
+    color: 'bg-slate-700' 
+  },
+  { 
+    id: 'cyberpunk', 
+    label: '赛博朋克', 
+    value: 'Cyberpunk style, neon lights, high tech, futuristic, vibrant colors', 
+    color: 'bg-fuchsia-600' 
+  },
+  { 
+    id: 'chinese_style', 
+    label: '国风', 
+    value: 'Chinese traditional painting style, elegant, ink wash, oriental aesthetics', 
+    color: 'bg-red-700' 
+  },
+  { 
+    id: 'ink_wash', 
+    label: '水墨', 
+    value: 'Chinese ink wash painting style, black and white, abstract, artistic brush strokes', 
+    color: 'bg-gray-800' 
+  },
+  { 
+    id: 'realistic', 
+    label: '写实人像', 
+    value: 'Photorealistic, 8k resolution, highly detailed, realistic texture, cinematic lighting, photography', 
+    color: 'bg-blue-600' 
+  },
+  { 
+    id: 'chibi', 
+    label: 'Q版卡通', 
+    value: 'Chibi style, cute, big eyes, cartoon, anime, vibrant colors, super deformed', 
+    color: 'bg-yellow-500' 
+  },
 ];
 
 const PRESET_LORAS: LoraModel[] = [
-  { id: 'mech-v2', name: '机甲战衣 V2', trigger: 'wearing mechanical armor, sci-fi exosuit, detailed metal parts', previewColor: 'from-blue-600 to-cyan-600', type: 'clothing' },
-  { id: 'ghibli', name: '吉卜力画风', trigger: 'studio ghibli style, vibrant colors, fluffy clouds, lush green, anime landscape', previewColor: 'from-green-500 to-emerald-600', type: 'style' },
-  { id: 'blind-box', name: '3D 盲盒公仔', trigger: 'pop mart style, 3d render, blender, cute, smooth texture, soft lighting', previewColor: 'from-pink-500 to-rose-500', type: 'style' },
-  { id: 'line-art', name: '极致线稿', trigger: 'monochrome line art, technical drawing, detailed sketch, white background', previewColor: 'from-slate-500 to-gray-600', type: 'style' },
+  { id: 'mech-v2', name: '机甲装备 V2', trigger: 'wearing mechanical armor, sci-fi exosuit', previewColor: 'bg-blue-600', type: 'clothing' },
+  { id: 'ghibli', name: '吉卜力画风', trigger: 'studio ghibli style, vibrant colors', previewColor: 'bg-green-500', type: 'style' },
+  { id: 'pixel', name: '像素艺术', trigger: 'pixel art, 8-bit style', previewColor: 'bg-purple-500', type: 'style' },
+  { id: 'line-art', name: '线稿风格', trigger: 'monochrome line art, technical drawing', previewColor: 'bg-slate-500', type: 'style' },
 ];
 
 const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<MediaType>('image');
   const [prompt, setPrompt] = useState('');
   
-  // Image Configs
   const [size, setSize] = useState<ImageSize>(ImageSize.SIZE_1K);
   const [ratio, setRatio] = useState<AspectRatio>(AspectRatio.SQUARE);
   const [selectedStyleId, setSelectedStyleId] = useState('default');
   const [customStyle, setCustomStyle] = useState('');
   
-  // LoRA Configs
   const [loraList, setLoraList] = useState<LoraModel[]>(PRESET_LORAS);
   const [selectedLoraId, setSelectedLoraId] = useState<string | null>(null);
   const [loraWeight, setLoraWeight] = useState(0.8);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Video Configs
   const [videoDuration, setVideoDuration] = useState<VideoDuration>(VideoDuration.SHORT);
 
-  // Edit Mode Configs
   const [isEditing, setIsEditing] = useState(false);
   const [editSourceImage, setEditSourceImage] = useState<string | null>(null);
 
-  // State
   const [loading, setLoading] = useState(false);
   const [resultUrl, setResultUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
 
-  // Reset state when tab changes
   useEffect(() => {
     setResultUrl(null);
     setError(null);
@@ -76,9 +100,9 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
     if (file) {
       const newLora: LoraModel = {
         id: `custom-${Date.now()}`,
-        name: file.name.replace('.safetensors', '').replace('.pt', ''),
-        trigger: 'custom lora style, high quality',
-        previewColor: 'from-purple-600 to-indigo-600',
+        name: file.name.replace(/.(safetensors|pt)/, ''),
+        trigger: 'custom lora style',
+        previewColor: 'bg-indigo-600',
         type: 'style'
       };
       setLoraList(prev => [newLora, ...prev]);
@@ -111,12 +135,12 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
     try {
       if (activeTab === 'image') {
         if (isEditing && editSourceImage) {
-            setStatusMessage("正在根据指令重绘画面细节...");
+            setStatusMessage("正在进行局部重绘与细节精修...");
             const editedImage = await editImage(editSourceImage, prompt);
             setResultUrl(editedImage);
-            setEditSourceImage(editedImage);
+            setEditSourceImage(editedImage); // Update source for subsequent edits
         } else {
-            setStatusMessage("正在加载 LoRA 模型并构建场景...");
+            setStatusMessage("正在解析 LoRA 权重与风格矩阵...");
             let finalPrompt = prompt;
             const style = IMAGE_STYLES.find(s => s.id === selectedStyleId);
             if (style && style.value) finalPrompt += `, style: ${style.value}`;
@@ -124,21 +148,20 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
             if (selectedLoraId) {
                 const lora = loraList.find(l => l.id === selectedLoraId);
                 if (lora) {
-                    const emphasis = loraWeight > 0.8 ? 'heavily' : loraWeight < 0.4 ? 'slightly' : 'moderately';
-                    finalPrompt += `, (${lora.trigger}: ${loraWeight}), ${emphasis} influenced by ${lora.name} style`;
+                     finalPrompt += `, (${lora.trigger}: ${loraWeight})`;
                 }
             }
             const base64Image = await generateImage(finalPrompt, size, ratio);
             setResultUrl(base64Image);
         }
       } else {
-        setStatusMessage("正在统筹 AI 演员与运镜...");
+        setStatusMessage("Veo 模型正在渲染关键帧...");
         const durationPrompt = `${prompt} (Target duration: ${videoDuration})`;
         const videoBlobUrl = await generateVideo(durationPrompt, ratio);
         setResultUrl(videoBlobUrl);
       }
     } catch (err: any) {
-      setError(err.message || "生成失败，请稍后重试。");
+      setError(err.message || "生成失败，请稍后重试");
     } finally {
       setLoading(false);
     }
@@ -148,146 +171,107 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-[#05030a]/90 backdrop-blur-xl" onClick={onClose}></div>
-      <div className="relative bg-[#130b24] border border-violet-500/30 w-full max-w-6xl rounded-none md:rounded-2xl shadow-[0_0_80px_-20px_rgba(124,58,237,0.5)] flex flex-col md:flex-row overflow-hidden max-h-[95vh] ring-1 ring-white/10">
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose}></div>
+      
+      <div className="relative bg-[#130b24] w-full max-w-6xl border border-white/10 rounded-2xl shadow-2xl flex flex-col md:flex-row overflow-hidden max-h-[90vh]">
         
-        {/* Decorative corner accents */}
-        <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-fuchsia-500 z-50 pointer-events-none"></div>
-        <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-fuchsia-500 z-50 pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-cyan-500 z-50 pointer-events-none"></div>
-        <div className="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-cyan-500 z-50 pointer-events-none"></div>
-
         {/* Left Panel: Controls */}
-        <div className="w-full md:w-[420px] flex flex-col border-r border-white/5 bg-[#0f0518]/80">
+        <div className="w-full md:w-[420px] flex flex-col border-r border-white/10 bg-black/20 backdrop-blur-md">
           
           {/* Header */}
-          <div className="p-6 border-b border-white/5 bg-gradient-to-r from-violet-900/20 to-transparent">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3 mb-1">
-                    <div className="bg-gradient-to-br from-violet-600 to-fuchsia-600 p-2 rounded shadow-lg shadow-purple-500/20">
-                        <Wand2 size={20} className="text-white" />
-                    </div>
-                    <div>
-                        <h2 className="text-lg font-black text-white tracking-widest uppercase">
-                            {isEditing ? 'RETOUCH MODE' : 'CREATOR AGENT'}
-                        </h2>
-                        <div className="text-[10px] text-purple-400 font-bold tracking-wider">
-                           {isEditing ? '画面精修模式' : '漫剧创作工作台'}
-                        </div>
-                    </div>
-                </div>
-                {isEditing && (
-                    <button onClick={handleCancelEdit} className="text-slate-500 hover:text-white transition-colors">
-                        <X size={18} />
-                    </button>
+          <div className="p-5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-fuchsia-900/20 to-transparent">
+            <div className="flex items-center space-x-2">
+                {isEditing ? (
+                    <Brush size={20} className="text-fuchsia-400" />
+                ) : (
+                    <Wand2 size={20} className="text-cyan-400" />
                 )}
+                <h2 className="text-lg font-bold text-white tracking-wide">
+                    {isEditing ? '精修 / 重绘模式' : '漫剧创作 Agent'}
+                </h2>
             </div>
-            {!isEditing && <p className="text-[10px] text-slate-500 mt-2 font-mono border-l-2 border-purple-500 pl-2">POWERED BY GEMINI NANO & VEO</p>}
+            <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+                <X size={20} />
+            </button>
           </div>
 
-          {/* Tabs */}
+          {/* Mode Toggle */}
           {!isEditing && (
-            <div className="flex p-1.5 mx-6 mt-6 bg-black/40 rounded-lg border border-white/5">
+            <div className="flex p-4 border-b border-white/10 space-x-2">
                 <button
                 onClick={() => setActiveTab('image')}
-                className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-md text-xs font-bold transition-all uppercase tracking-wide ${
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex items-center justify-center space-x-2 ${
                     activeTab === 'image' 
-                    ? 'bg-violet-600 text-white shadow-lg shadow-violet-900/40' 
-                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+                    ? 'bg-white text-black shadow-lg shadow-white/10' 
+                    : 'bg-white/5 text-slate-400 hover:bg-white/10'
                 }`}
                 >
-                <ImageIcon size={14} />
+                <ImageIcon size={16} />
                 <span>漫画绘图</span>
                 </button>
                 <button
                 onClick={() => setActiveTab('video')}
-                className={`flex-1 flex items-center justify-center space-x-2 py-2.5 rounded-md text-xs font-bold transition-all uppercase tracking-wide ${
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all flex items-center justify-center space-x-2 ${
                     activeTab === 'video' 
-                    ? 'bg-fuchsia-600 text-white shadow-lg shadow-fuchsia-900/40' 
-                    : 'text-slate-500 hover:text-slate-300 hover:bg-white/5'
+                    ? 'bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white shadow-lg shadow-fuchsia-500/20' 
+                    : 'bg-white/5 text-slate-400 hover:bg-white/10'
                 }`}
                 >
-                <Video size={14} />
+                <Video size={16} />
                 <span>短剧生成</span>
                 </button>
             </div>
           )}
 
           {/* Form */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
+          <div className="flex-1 overflow-y-auto p-5 space-y-6 custom-scrollbar">
             
-            {/* Edit Mode Source */}
+            {/* Edit Mode Preview Source */}
             {isEditing && editSourceImage && (
-                <div className="bg-black/40 p-3 rounded-lg border border-purple-500/30">
-                    <label className="block text-xs font-bold text-purple-400 mb-2 uppercase tracking-wider flex items-center">
-                        <ImageIcon size={12} className="mr-2" />
-                        Ref Image
-                    </label>
-                    <div className="relative overflow-hidden h-32 w-full bg-[#05030a] flex items-center justify-center border border-white/10 rounded">
-                        <img src={editSourceImage} alt="Source" className="h-full object-contain" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-2">
-                            <span className="text-[10px] text-white/80 font-mono">EDITING_ACTIVE...</span>
-                        </div>
+                <div className="bg-black/30 p-3 rounded-xl border border-white/10">
+                    <div className="text-xs text-slate-400 mb-2 font-bold flex justify-between">
+                        <span>参考原图</span>
+                        <button onClick={handleCancelEdit} className="text-red-400 hover:text-red-300 flex items-center space-x-1">
+                            <RotateCcw size={12}/> <span>退出重绘</span>
+                        </button>
                     </div>
+                    <img src={editSourceImage} alt="Original" className="w-full h-32 object-cover rounded-lg opacity-80" />
                 </div>
             )}
 
             {/* Prompt */}
             <div>
-              <label className="flex items-center justify-between text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">
-                <span>
-                    {isEditing 
-                        ? 'INPAINT INSTRUCTION' 
-                        : activeTab === 'image' ? 'VISUAL PROMPT' : 'SCRIPT / STORY'
-                    }
-                </span>
-                <Sparkles size={12} className={isEditing ? "text-purple-400" : "text-slate-600"} />
+              <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider flex items-center">
+                 {isEditing ? <Brush size={12} className="mr-1"/> : <Terminal size={12} className="mr-1"/>}
+                 {isEditing ? '修改指令 / Prompt' : activeTab === 'image' ? '画面描述 / Prompt' : '剧本 / Prompt'}
               </label>
               <textarea
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder={
-                    isEditing 
-                    ? "请描述修改细节 (e.g., 'Change hair to red')..."
-                    : activeTab === 'image' 
-                        ? "描述画面内容，例如：Cyberpunk city street, rain, neon lights..." 
-                        : "粘贴小说或剧本片段..."
-                }
-                className={`w-full h-28 bg-black/40 border rounded-lg p-4 text-slate-200 text-sm focus:outline-none resize-none transition-all placeholder-slate-600 font-medium ${
-                    isEditing 
-                    ? "border-purple-500/50 focus:border-purple-500 focus:shadow-[0_0_15px_rgba(168,85,247,0.2)]" 
-                    : "border-white/10 focus:border-violet-500 focus:shadow-[0_0_15px_rgba(139,92,246,0.2)]"
-                }`}
+                placeholder={isEditing ? "请输入修改要求（例如：把头发改成红色，背景增加一些火焰特效...）" : "请输入详细的场景描述、角色外观、动作和环境..."}
+                className="w-full h-32 bg-black/30 border border-white/10 rounded-xl p-3 text-white text-sm focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/50 transition-all placeholder-slate-600 resize-none"
               />
             </div>
 
             {/* Video Duration */}
             {!isEditing && activeTab === 'video' && (
                <div>
-                  <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">Duration</label>
+                  <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">时长设置</label>
                   <div className="grid grid-cols-2 gap-3">
-                    <button
-                        onClick={() => setVideoDuration(VideoDuration.SHORT)}
-                        className={`py-3 px-4 rounded-lg text-xs font-bold border transition-all flex items-center justify-center space-x-2 ${
-                          videoDuration === VideoDuration.SHORT
-                            ? 'bg-fuchsia-500/10 border-fuchsia-500 text-fuchsia-400'
-                            : 'bg-black/40 border-white/10 text-slate-500 hover:border-slate-600'
-                        }`}
-                      >
-                         <Clock size={14} />
-                         <span>&lt; 30s</span>
-                      </button>
+                    {[VideoDuration.SHORT, VideoDuration.LONG].map((d) => (
                       <button
-                        onClick={() => setVideoDuration(VideoDuration.LONG)}
-                        className={`py-3 px-4 rounded-lg text-xs font-bold border transition-all flex items-center justify-center space-x-2 ${
-                          videoDuration === VideoDuration.LONG
-                            ? 'bg-fuchsia-500/10 border-fuchsia-500 text-fuchsia-400'
-                            : 'bg-black/40 border-white/10 text-slate-500 hover:border-slate-600'
+                        key={d}
+                        onClick={() => setVideoDuration(d)}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold border transition-all flex items-center justify-center space-x-2 ${
+                          videoDuration === d
+                            ? 'bg-fuchsia-500/20 border-fuchsia-500 text-fuchsia-200'
+                            : 'bg-white/5 border-transparent text-slate-400 hover:bg-white/10'
                         }`}
                       >
                          <Clock size={14} />
-                         <span>&gt; 30s</span>
+                         <span>{d === VideoDuration.SHORT ? '30秒内' : '30秒以上'}</span>
                       </button>
+                    ))}
                   </div>
                </div>
             )}
@@ -295,47 +279,44 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
             {/* Image Styles */}
             {!isEditing && activeTab === 'image' && (
                 <div>
-                    <label className="flex items-center space-x-2 text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">
-                        <Palette size={12} />
-                        <span>Art Style</span>
+                    <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider flex items-center">
+                        <Palette size={12} className="mr-1" /> 风格选择
                     </label>
-                    <div className="grid grid-cols-2 gap-2 mb-3">
+                    <div className="grid grid-cols-3 gap-2 mb-3">
                         {IMAGE_STYLES.map((style) => (
                             <button
                                 key={style.id}
                                 onClick={() => setSelectedStyleId(style.id)}
-                                className={`py-2 px-3 rounded text-xs font-bold border transition-all text-left truncate ${
+                                className={`py-2 px-1 text-[10px] rounded-lg border transition-all truncate ${
                                     selectedStyleId === style.id
-                                    ? 'bg-violet-500/20 border-violet-500 text-violet-300'
-                                    : 'bg-black/40 border-white/10 text-slate-500 hover:border-slate-600 hover:text-slate-300'
+                                    ? 'bg-cyan-500/20 border-cyan-500 text-cyan-200'
+                                    : 'bg-white/5 border-transparent text-slate-400 hover:bg-white/10'
                                 }`}
                             >
                                 {style.label}
                             </button>
                         ))}
                     </div>
-                    
                     <input 
                         type="text" 
                         value={customStyle}
                         onChange={(e) => setCustomStyle(e.target.value)}
-                        placeholder="自定义关键词..."
-                        className="w-full bg-black/40 border border-white/10 rounded px-3 py-2 text-slate-300 text-xs focus:border-violet-500 outline-none placeholder-slate-700"
+                        placeholder="自定义风格关键词（如：低多边形...）"
+                        className="w-full bg-black/30 border border-white/10 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500/50"
                     />
                 </div>
             )}
 
             {/* LoRA */}
             {!isEditing && activeTab === 'image' && (
-              <div className="bg-black/20 rounded-lg p-3 border border-white/5">
+              <div className="bg-white/5 rounded-xl p-3 border border-white/5">
                 <div className="flex items-center justify-between mb-3">
-                   <label className="flex items-center space-x-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                      <Zap size={12} className="text-yellow-500" />
-                      <span>LoRA Adaptor</span>
+                   <label className="text-xs font-bold text-slate-300 flex items-center">
+                      <Zap size={12} className="mr-1 text-yellow-400"/> LoRA 模型适配
                    </label>
                    {selectedLoraId && (
                      <div className="flex items-center space-x-2">
-                        <Sliders size={12} className="text-slate-500" />
+                        <span className="text-[10px] text-slate-500">权重</span>
                         <input 
                           type="range" 
                           min="0.1" 
@@ -343,41 +324,35 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           step="0.1" 
                           value={loraWeight}
                           onChange={(e) => setLoraWeight(parseFloat(e.target.value))}
-                          className="w-16 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-violet-500"
+                          className="w-16 h-1 bg-slate-700 rounded-lg appearance-none cursor-pointer"
                         />
+                        <span className="text-[10px] text-slate-300 w-4">{loraWeight}</span>
                      </div>
                    )}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="flex space-x-2 overflow-x-auto pb-2 custom-scrollbar">
                    <div 
                       onClick={() => fileInputRef.current?.click()}
-                      className="aspect-square rounded border border-dashed border-slate-700 bg-white/5 flex flex-col items-center justify-center cursor-pointer hover:border-violet-500 hover:bg-white/10 transition-all group"
+                      className="flex-shrink-0 w-16 h-20 border border-dashed border-slate-600 rounded-lg flex flex-col items-center justify-center cursor-pointer hover:border-cyan-500 hover:bg-cyan-500/5 transition-colors"
                    >
-                      <Upload size={16} className="text-slate-500 group-hover:text-violet-400 mb-1" />
-                      <span className="text-[9px] text-slate-500 font-bold uppercase">Upload</span>
-                      <input 
-                        type="file" 
-                        ref={fileInputRef} 
-                        className="hidden" 
-                        accept=".safetensors,.pt,.ckpt" 
-                        onChange={handleUploadLora}
-                      />
+                      <Upload size={16} className="text-slate-500 mb-1" />
+                      <span className="text-[10px] text-slate-500">上传</span>
+                      <input type="file" ref={fileInputRef} className="hidden" accept=".safetensors" onChange={handleUploadLora} />
                    </div>
 
                    {loraList.map((lora) => (
                       <div 
                         key={lora.id}
                         onClick={() => setSelectedLoraId(selectedLoraId === lora.id ? null : lora.id)}
-                        className={`aspect-square rounded relative overflow-hidden cursor-pointer border transition-all group ${
-                          selectedLoraId === lora.id 
-                             ? 'border-violet-500 ring-1 ring-violet-500 grayscale-0' 
-                             : 'border-white/10 hover:border-white/30 grayscale'
+                        className={`flex-shrink-0 w-16 h-20 rounded-lg relative cursor-pointer overflow-hidden transition-all ${
+                          selectedLoraId === lora.id ? 'ring-2 ring-cyan-500' : 'opacity-70 hover:opacity-100'
                         }`}
                       >
-                         <div className={`absolute inset-0 bg-gradient-to-br ${lora.previewColor} opacity-40`}></div>
-                         <div className="absolute inset-0 p-2 flex flex-col justify-end">
-                            <span className="text-[9px] font-bold text-white leading-tight break-words drop-shadow-md">{lora.name}</span>
+                         <div className={`absolute inset-0 ${lora.previewColor}`}></div>
+                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                         <div className="absolute bottom-1 left-1 right-1">
+                            <div className="text-[9px] font-bold text-white leading-tight truncate">{lora.name}</div>
                          </div>
                       </div>
                    ))}
@@ -385,82 +360,54 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
               </div>
             )}
 
-            {/* Resolution */}
-            {!isEditing && activeTab === 'image' && (
-                <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">Resolution</label>
-                <div className="grid grid-cols-3 gap-2">
-                    {Object.values(ImageSize).map((s) => (
-                    <button
-                        key={s}
-                        onClick={() => setSize(s)}
-                        className={`py-2 px-3 rounded text-xs font-bold border transition-all ${
-                        size === s 
-                            ? 'bg-violet-500/10 border-violet-500 text-violet-400' 
-                            : 'bg-black/40 border-white/10 text-slate-500 hover:border-slate-600'
-                        }`}
-                    >
-                        {s}
-                    </button>
-                    ))}
-                </div>
-                </div>
-            )}
-
-            {/* Ratio */}
+            {/* Controls Row */}
             {!isEditing && (
-                <div>
-                <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">Aspect Ratio</label>
-                <div className="grid grid-cols-3 gap-2">
-                    {Object.values(AspectRatio).map((r) => {
-                        if (activeTab === 'video' && r !== AspectRatio.WIDE && r !== AspectRatio.TALL) return null;
-                        return (
-                            <button
-                                key={r}
-                                onClick={() => setRatio(r)}
-                                className={`py-2 px-3 rounded text-xs font-bold border transition-all ${
-                                ratio === r 
-                                    ? 'bg-cyan-500/10 border-cyan-500 text-cyan-400' 
-                                    : 'bg-black/40 border-white/10 text-slate-500 hover:border-slate-600'
-                                }`}
-                            >
-                                {r}
-                            </button>
-                        );
-                    })}
-                </div>
+                <div className="grid grid-cols-2 gap-4">
+                     <div>
+                        <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">分辨率 / Size</label>
+                        <select 
+                            value={size} 
+                            onChange={(e) => setSize(e.target.value as ImageSize)}
+                            className="w-full bg-black/30 border border-white/10 rounded-lg text-xs p-2 text-white focus:outline-none"
+                        >
+                            {Object.values(ImageSize).map(s => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                     </div>
+                     <div>
+                        <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-wider">画面比例</label>
+                        <select 
+                            value={ratio} 
+                            onChange={(e) => setRatio(e.target.value as AspectRatio)}
+                            className="w-full bg-black/30 border border-white/10 rounded-lg text-xs p-2 text-white focus:outline-none"
+                        >
+                             {Object.values(AspectRatio).map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                     </div>
                 </div>
             )}
 
           </div>
 
           {/* Action Button */}
-          <div className="p-6 border-t border-white/5 bg-black/20">
+          <div className="p-5 border-t border-white/10 bg-black/40">
             <button
               onClick={handleGenerate}
               disabled={loading || !prompt}
-              className={`w-full py-4 rounded font-black flex items-center justify-center space-x-2 transition-all relative overflow-hidden group shadow-lg ${
-                loading || !prompt
-                  ? 'bg-slate-800 text-slate-600 cursor-not-allowed border border-slate-700'
-                  : isEditing
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-500 border border-emerald-500 hover:shadow-[0_0_20px_rgba(16,185,129,0.5)]'
-                    : activeTab === 'image' 
-                        ? 'bg-violet-600 text-white hover:bg-violet-500 border border-violet-500 hover:shadow-[0_0_20px_rgba(139,92,246,0.6)]'
-                        : 'bg-fuchsia-600 text-white hover:bg-fuchsia-500 border border-fuchsia-500 hover:shadow-[0_0_20px_rgba(217,70,239,0.6)]'
+              className={`w-full py-3.5 rounded-xl font-bold text-sm tracking-wide transition-all shadow-lg flex items-center justify-center space-x-2 ${
+                loading 
+                    ? 'bg-slate-700 text-slate-400 cursor-wait'
+                    : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-cyan-500/25 hover:shadow-cyan-500/40'
               }`}
             >
-              
               {loading ? (
                 <>
-                  <Loader2 size={18} className="animate-spin relative z-10" />
-                  <span className="relative z-10 text-xs uppercase tracking-[0.2em]">PROCESSING...</span>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>生成中...</span>
                 </>
               ) : (
                 <>
-                  {isEditing ? <Brush size={18} className="relative z-10"/> : (activeTab === 'image' ? <Wand2 size={18} className="relative z-10"/> : <Clapperboard size={18} className="relative z-10"/>)}
-                  <span className="relative z-10 text-sm uppercase tracking-widest">
-                    {isEditing ? 'CONFIRM EDIT' : (activeTab === 'image' ? 'GENERATE ART' : 'GENERATE SHORT')}
-                  </span>
+                  <Sparkles size={16} />
+                  <span>{isEditing ? '确认修改' : '立即生成'}</span>
                 </>
               )}
             </button>
@@ -468,111 +415,67 @@ const ImageGeneratorModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Right Panel: Preview */}
-        <div className="flex-1 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#1a1033] via-[#0a0510] to-[#000000] p-8 flex items-center justify-center relative overflow-hidden">
-          
-          {/* Background Grid in Preview */}
-          <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10 pointer-events-none"></div>
-          <div className="absolute inset-0 opacity-10" 
-             style={{ 
-                 backgroundImage: `linear-gradient(#4c1d95 1px, transparent 1px), linear-gradient(90deg, #4c1d95 1px, transparent 1px)`, 
-                 backgroundSize: '40px 40px' 
-             }}>
+        <div className="flex-1 bg-[#0b0816] relative flex items-center justify-center p-8 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900/50 via-[#0b0816] to-[#0b0816]">
+          {/* Background Grid */}
+          <div className="absolute inset-0 opacity-20" 
+              style={{ backgroundImage: 'linear-gradient(#1f2937 1px, transparent 1px), linear-gradient(90deg, #1f2937 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
           </div>
-
-          {/* Close Button */}
-          <button 
-            onClick={onClose}
-            className="absolute top-6 right-6 p-2 bg-black/50 rounded-full text-slate-500 hover:text-white hover:bg-white/10 transition-colors z-20 border border-white/5"
-          >
-            <X size={20} />
-          </button>
 
           <div className="w-full h-full flex items-center justify-center z-10">
             {loading ? (
                 <div className="text-center">
-                    <div className="relative w-32 h-32 mx-auto mb-8">
-                        <div className="absolute inset-0 border-t-2 border-l-2 border-violet-500 rounded-full animate-spin"></div>
-                        <div className="absolute inset-4 border-r-2 border-b-2 border-fuchsia-500 rounded-full animate-spin-reverse"></div>
-                        <div className="absolute inset-0 flex items-center justify-center">
-                             <Sparkles className="text-white animate-pulse" size={32} />
-                        </div>
+                    <div className="relative w-20 h-20 mx-auto mb-6">
+                        <div className="absolute inset-0 rounded-full border-t-2 border-cyan-500 animate-spin"></div>
+                        <div className="absolute inset-2 rounded-full border-r-2 border-purple-500 animate-spin-slow"></div>
+                        <div className="absolute inset-4 rounded-full border-b-2 border-fuchsia-500 animate-spin"></div>
                     </div>
-                    <h3 className="text-2xl font-black text-white mb-2 tracking-widest uppercase">{isEditing ? 'Enhancing...' : 'Generating...'}</h3>
-                    <p className="text-violet-300 text-xs font-mono animate-pulse">{statusMessage}</p>
+                    <p className="text-cyan-400 text-sm font-mono animate-pulse">{statusMessage}</p>
                 </div>
             ) : resultUrl ? (
                 <div className="relative w-full h-full flex flex-col items-center justify-center">
-                    <div className="relative p-1 bg-gradient-to-br from-white/10 to-transparent rounded-lg shadow-2xl backdrop-blur-sm max-h-[70vh] max-w-full group">
-                        <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white/30 -translate-x-1 -translate-y-1"></div>
-                        <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white/30 translate-x-1 translate-y-1"></div>
-                        
+                    <div className="relative group max-h-[70vh] rounded-lg overflow-hidden shadow-2xl shadow-black/50 border border-white/10">
                         {activeTab === 'image' ? (
-                            <img src={resultUrl} alt="Generated" className="max-h-[65vh] object-contain rounded bg-black" />
+                            <img src={resultUrl} alt="Generated" className="max-h-[65vh] object-contain" />
                         ) : (
-                            <video src={resultUrl} controls autoPlay loop className="max-h-[65vh] object-contain rounded bg-black" />
-                        )}
-                    </div>
-                    
-                    <div className="mt-8 flex space-x-4">
-                        <a 
-                            href={resultUrl} 
-                            download={`starmanga-${activeTab}-${Date.now()}.${activeTab === 'image' ? 'png' : 'mp4'}`}
-                            className="flex items-center space-x-2 bg-white/5 hover:bg-white/10 text-white px-8 py-3 rounded font-bold transition-all border border-white/10 hover:border-white/30 uppercase tracking-wider text-xs"
-                        >
-                            <Download size={16} />
-                            <span>Save Asset</span>
-                        </a>
-
-                        {!isEditing && activeTab === 'image' && (
-                            <button 
-                                onClick={handleStartEdit}
-                                className="flex items-center space-x-2 bg-violet-600 hover:bg-violet-500 text-white px-8 py-3 rounded font-bold transition-all border border-violet-500/50 shadow-[0_0_15px_rgba(139,92,246,0.3)] hover:shadow-[0_0_25px_rgba(139,92,246,0.6)] uppercase tracking-wider text-xs"
-                            >
-                                <Brush size={16} />
-                                <span>Inpaint / Edit</span>
-                            </button>
+                            <video src={resultUrl} controls autoPlay loop className="max-h-[65vh] object-contain" />
                         )}
                         
-                         {isEditing && (
-                            <button 
-                                onClick={handleCancelEdit}
-                                className="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-300 px-8 py-3 rounded font-bold transition-all border border-slate-700 uppercase tracking-wider text-xs"
-                            >
-                                <RotateCcw size={16} />
-                                <span>Cancel</span>
-                            </button>
-                        )}
+                        {/* Overlay Actions */}
+                        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center space-x-4">
+                             <a 
+                                href={resultUrl} 
+                                download={`starmanga-asset-${Date.now()}`}
+                                className="bg-white/10 backdrop-blur-md hover:bg-white/20 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 transition-colors border border-white/10"
+                             >
+                                <Download size={14} />
+                                <span>保存</span>
+                             </a>
+
+                             {!isEditing && activeTab === 'image' && (
+                                <button 
+                                    onClick={handleStartEdit}
+                                    className="bg-fuchsia-500/80 backdrop-blur-md hover:bg-fuchsia-500 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center space-x-2 transition-colors border border-white/10"
+                                >
+                                    <Brush size={14} />
+                                    <span>精修 / 重绘</span>
+                                </button>
+                             )}
+                        </div>
                     </div>
                 </div>
             ) : error ? (
-                <div className="text-center max-w-md p-8 bg-red-900/20 border border-red-500/30 rounded backdrop-blur-md">
-                    <AlertTriangle className="text-red-500 w-12 h-12 mx-auto mb-4" />
-                    <h3 className="text-lg font-bold text-red-400 mb-2 uppercase tracking-wide">System Error</h3>
-                    <p className="text-slate-400 text-xs font-mono">{error}</p>
+                <div className="text-center p-8 bg-red-900/20 border border-red-500/30 rounded-2xl max-w-md">
+                    <AlertTriangle size={40} className="text-red-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-bold text-white mb-2">系统错误</h3>
+                    <p className="text-red-300 text-sm">{error}</p>
                 </div>
             ) : (
-                <div className="text-center max-w-lg">
-                    <div className="w-32 h-32 bg-gradient-to-br from-violet-900/20 to-fuchsia-900/20 rounded-full flex items-center justify-center mx-auto mb-8 border border-white/5 relative">
-                        <div className="absolute inset-0 border-2 border-dashed border-white/10 rounded-full animate-spin-slow"></div>
-                        {isEditing 
-                            ? <Brush size={48} className="text-emerald-400 opacity-80" /> 
-                            : (activeTab === 'image' ? <ImageIcon size={48} className="text-violet-400 opacity-80" /> : <Film size={48} className="text-fuchsia-400 opacity-80" />)
-                        }
-                    </div>
-                    <h3 className="text-3xl font-black text-white mb-4 tracking-tighter uppercase">
-                        {isEditing 
-                            ? 'Fine-Tune Mode' 
-                            : (activeTab === 'image' ? 'Visual Synthesis' : 'Director Mode')
-                        }
-                    </h3>
-                    <p className="text-slate-400 leading-relaxed font-light text-sm max-w-sm mx-auto">
-                        {isEditing
-                            ? "Input your modification commands to refine the generated asset using context-aware inpainting."
-                            : (activeTab === 'image' 
-                                ? "Initiate the Gemini Nano Pro engine to generate high-fidelity manga visuals with LoRA adaptation." 
-                                : "Deploy the Veo Model to generate cinematic short-form video content from textual narratives.")
-                        }
-                    </p>
+                <div className="text-center opacity-40">
+                     <div className="w-24 h-24 bg-white/5 rounded-full mx-auto mb-6 flex items-center justify-center border border-white/10">
+                        {activeTab === 'image' ? <ImageIcon size={40} className="text-white"/> : <Video size={40} className="text-white"/>}
+                     </div>
+                     <h3 className="text-xl font-bold text-white mb-2">等待指令</h3>
+                     <p className="text-slate-400 text-sm max-w-xs mx-auto">请在左侧面板输入 Prompt 并配置参数，AI 将为您生成高质量{activeTab === 'image' ? '漫画' : '短剧'}素材。</p>
                 </div>
             )}
           </div>
